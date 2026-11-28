@@ -83,8 +83,11 @@ async function runCase(c) {
   try {
     const out = await rpc("eth_call", [{ to: DATA.oracle, data: c.calldata }, hexBlock(c.forkBlock)]);
     const prices = decodePrices(out);
+    // NOTE: decodePrices() returns usdPrice as a string (BigInt), while
+    // cases.json stores it as a JSON number — compare as strings, or
+    // every case falsely reports "prices differ".
     const matches = prices.length === c.signedPrices.length &&
-      prices.every((p, i) => p.usdPrice === c.signedPrices[i].usdPrice &&
+      prices.every((p, i) => String(p.usdPrice) === String(c.signedPrices[i].usdPrice) &&
         p.publishTime === c.signedPrices[i].publishTime &&
         p.expiration === c.signedPrices[i].expiration);
     const rows = prices.map((p, i) => {
@@ -164,7 +167,8 @@ async function runAll() {
 
 (async function init() {
   try {
-    const res = await fetch("cases.json");
+    // no-store: never serve a stale cached cases.json after an update.
+    const res = await fetch("cases.json", { cache: "no-store" });
     DATA = await res.json();
     renderCases();
     $("runBtn").onclick = runSelected;
