@@ -1,0 +1,112 @@
+{
+  "oracle": "0xb1a79a089ad4a43ecd57db9dcc95668c2b794dbc",
+  "solver": "0xf70da97812cb96acdf810712aa562db8dfa3dbef",
+  "rpc": "https://rpc.chain.relay.link",
+  "chainId": 537713,
+  "replay": {
+    "tx": "0x75d61174dd2b0970f4d2fec65ad501ab46c66981d8c7ccb098c4cc865edf4d36",
+    "firstUseBlock": 5918170,
+    "secondUseBlock": 5918530,
+    "forkBlock": 5918300,
+    "forkBlockTimestamp": 1792709777,
+    "price": {
+      "chainId": "base",
+      "currency": "0x57c3e3c2d7b40b60abbe6f4fbaa19b37dbf3ac98",
+      "usdPrice": 1,
+      "usdPriceDecimals": 6,
+      "currencyDecimals": 9,
+      "publishTime": 1792709414,
+      "expiration": 1792711214,
+      "signature": "0xae32925635308276238c2df436c529f3430fe567e0524783e5e8e7746a6e95424a925a39a8b64b5bc46c7106efed01bfc76e6188db825ab3ad3dec26fa270e301b"
+    }
+  },
+  "futureDated": {
+    "tx": "0x75d61174dd2b0970f4d2fec65ad501ab46c66981d8c7ccb098c4cc865edf4d36",
+    "firstUseBlock": 5918170,
+    "forkBlock": 5918169,
+    "forkBlockTimestamp": 1792709404,
+    "price": {
+      "chainId": "base",
+      "currency": "0x57c3e3c2d7b40b60abbe6f4fbaa19b37dbf3ac98",
+      "usdPrice": 1,
+      "usdPriceDecimals": 6,
+      "currencyDecimals": 9,
+      "publishTime": 1792709414,
+      "expiration": 1792711214,
+      "signature": "0xae32925635308276238c2df436c529f3430fe567e0524783e5e8e7746a6e95424a925a39a8b64b5bc46c7106efed01bfc76e6188db825ab3ad3dec26fa270e301b"
+    },
+    "note": "same price as replay; publishTime 1792709414 is 10s in the future at fork block"
+  },
+  "futureDatedExtreme": {
+    "tx": "0x3aaa291190952297fde0d15b21c9dfe69bb3cae21464dd4c7e71b388207b8d2b",
+    "firstUseBlock": 6575399,
+    "forkBlock": 6575398,
+    "forkBlockTimestamp": 1794583140,
+    "currencies": [
+      {
+        "chainId": "bnb",
+        "currency": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"
+      },
+      {
+        "chainId": "base",
+        "currency": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+      }
+    ],
+    "prices": [
+      {
+        "chainId": "bnb",
+        "currency": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+        "usdPrice": 999732,
+        "usdPriceDecimals": 6,
+        "currencyDecimals": 18,
+        "publishTime": 1794583213,
+        "expiration": 1794585013,
+        "signature": "0xd3c2bd537f01f969911e0ab35dedf830c1156af3f71dcaa421f6b0b8f06dd00e085e91e9b1d238502943ff381e3e6d9b228ce4e68e54acdc4054384d56cf10ab1b"
+      },
+      {
+        "chainId": "base",
+        "currency": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "usdPrice": 999750,
+        "usdPriceDecimals": 6,
+        "currencyDecimals": 6,
+        "publishTime": 1794583213,
+        "expiration": 1794585013,
+        "signature": "0x62d1b1897ed187219e7f505bb72867f403ffb317fa049b8d4c3197981696bf780658af7c51d242e8f0c1d30b0cedbba8cd1095bb3998bff5a108b5dc8af236b81c"
+      }
+    ],
+    "note": "publishTime 1794583213 is 73s in the future at fork block (70s at execution)"
+  },
+  "stale": {
+    "tx": "0x105b19912af8c396dea9951facd98b18f21e673895d1d970f2013919566a5091",
+    "firstUseBlock": 5426778,
+    "forkBlock": 5426777,
+    "forkBlockTimestamp": 1791299988,
+    "price": {
+      "chainId": "bnb",
+      "currency": "0x55d398326f99059ff775485246999027b3197955",
+      "usdPrice": 999831,
+      "usdPriceDecimals": 6,
+      "currencyDecimals": 18,
+      "publishTime": 1791298922,
+      "expiration": 1791300722,
+      "signature": "0xdba0dfb347a936e749e4e411adb155ebf235a7ccaad5d9fe3a922da89d7260f83a7d62189f6404e838c5b63bdb992c43e9298862a795f9b7f7044f00271bde231c"
+    },
+    "note": "age 1066s at fork block; maxAge of any on-chain route is 300s"
+  },
+  "expiredControl": {
+    "tx": "0x75d61174dd2b0970f4d2fec65ad501ab46c66981d8c7ccb098c4cc865edf4d36",
+    "forkBlock": 5919000,
+    "forkBlockTimestamp": 1792711766,
+    "price": {
+      "chainId": "base",
+      "currency": "0x57c3e3c2d7b40b60abbe6f4fbaa19b37dbf3ac98",
+      "usdPrice": 1,
+      "usdPriceDecimals": 6,
+      "currencyDecimals": 9,
+      "publishTime": 1792709414,
+      "expiration": 1792711214,
+      "signature": "0xae32925635308276238c2df436c529f3430fe567e0524783e5e8e7746a6e95424a925a39a8b64b5bc46c7106efed01bfc76e6188db825ab3ad3dec26fa270e301b"
+    },
+    "note": "block timestamp 1792711766 > expiration 1792711214; must revert PriceExpired"
+  }
+}

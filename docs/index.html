@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Bug #4 — SignedPricingOracle accepts future-dated, stale &amp; replayable prices</title>
+<meta name="description" content="Interactive proof: Relay SignedPricingOracle accepts solver-signed prices that are future-dated, stale, or already used. Run it live against the production oracle on Relay Chain — read-only, no wallet, no transaction.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="badges">
+    <span class="badge red">S3 HIGH</span>
+    <span class="badge amber">L2 MEDIUM</span>
+    <span class="badge">Relay Chain · chain ID 537713</span>
+    <span class="badge green">Read-only · no wallet · no transaction</span>
+  </div>
+  <h1>SignedPricingOracle accepts <span>future-dated, stale &amp; replayable</span> signed prices</h1>
+  <p class="lede">Relay falls back to a solver-signed price when the on-chain feed has no route — or errors. That price is checked for <b>expiry only</b>. It is never checked for freshness, and never bound to one order. The signatures are public in trigger calldata, so <b>anyone can replay them</b>.</p>
+  <div class="links">
+    <a class="btn primary" href="#tester">▶ Run the live test</a>
+    <a class="btn" href="https://github.com/Lumskilat/relay-oracle4-poc">GitHub repo</a>
+    <a class="btn" href="https://github.com/Lumskilat/relay-oracle4-poc/actions">Actions (Foundry 6/6 · Python 5/5)</a>
+    <a class="btn ghost" href="https://explorer.chain.relay.link/address/0xB1a79a089ad4a43EcD57DB9DCC95668c2b794dbC">Oracle on explorer ↗</a>
+  </div>
+  <div class="note"><b>Contract:</b> <code>0xB1a79a089ad4a43EcD57DB9DCC95668c2b794dbC</code> &nbsp;·&nbsp; <b>SOLVER:</b> <code>0xf70da97812CB96acDF810712Aa562db8dfA3dbEF</code> &nbsp;·&nbsp; <b>RPC:</b> <code>https://rpc.chain.relay.link</code></div>
+</header>
+
+<div class="stats" id="stats">
+  <div class="stat"><div class="n">15,304</div><div class="l">signed-fallback prices in full-history scan (6.46% of 236,910)</div></div>
+  <div class="stat"><div class="n">99.7%</div><div class="l">of fallback prices were future-dated (worst −70 s)</div></div>
+  <div class="stat"><div class="n">12</div><div class="l">fallback prices stale &gt; 300 s (worst 1,069 s)</div></div>
+  <div class="stat"><div class="n">85</div><div class="l">identical price tuples reused in &gt; 1 tx (max 5 tx)</div></div>
+  <div class="stat"><div class="n">$2,330,368</div><div class="l">deposits priced through the fallback (median $40)</div></div>
+</div>
+
+<section id="tester">
+  <h2>▶ Interactive test — run it live</h2>
+  <p>Pick a case and press <b>Run</b>. The page replays the <b>exact</b> oracle call from a real production transaction, via one <code>eth_call</code> to the public Relay RPC at that case's historical block. It sends <b>no transaction</b>, asks for <b>no wallet</b>, and needs <b>no key</b>. If the RPC is unreachable, the page says so instead of faking a result.</p>
+  <div class="cases" id="caseList" role="listbox" aria-label="Test cases"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <button class="btn primary" id="runBtn">Run selected case</button>
+    <button class="btn" id="runAllBtn">Run all 5 cases</button>
+  </div>
+  <div class="card result" id="result" aria-live="polite">
+    <div class="head"><h3 id="resTitle" style="margin:0">No case run yet</h3><span class="verdict idle" id="verdict">—</span></div>
+    <p id="resDesc" class="small">Select a case above, then press Run. <b>How to read the verdict:</b> in cases 1–4, “accepted” <i>is</i> the bug — a fixed contract would revert. Case 5 is the control: it must revert.</p>
+    <div id="resBody"></div>
+  </div>
+  <p class="small muted" id="statusLine"></p>
+</section>
+
+<section>
+  <h2>The bug, in 3 steps</h2>
+  <div class="card"><ol class="flow">
+    <li><b>The solver signs a price.</b> <code>SignedPrice { chainId, currency, usdPrice, publishTime, expiration = publishTime + 1800s }</code>, signed with EIP-712. The signature binds <i>only</i> those fields — no order, no depositor, no nonce.</li>
+    <li><b>The price travels in public calldata.</b> Every signed price is inside a <code>trigger()</code> transaction on Relay Chain. Anyone can copy the price and its signature from the explorer. No solver key is needed.</li>
+    <li><b>The oracle checks expiry — and nothing else.</b> <code>_resolveSignedPrice()</code> checks the chain/currency, non-zero price, solver signature, and <code>expiration</code>. It never checks <code>publishTime</code> against now, never caps age, never marks a price as used.</li>
+  </ol></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h3>What the contract checks</h3><ul class="checks">
+      <li><span class="ok">✓</span><span>Chain &amp; currency match the deposit</span></li>
+      <li><span class="ok">✓</span><span>Price is non-zero</span></li>
+      <li><span class="ok">✓</span><span>Signature is from <code>SOLVER</code></span></li>
+      <li><span class="ok">✓</span><span>Not past <code>expiration</code> (publishTime + 1800 s)</span></li>
+    </ul></div>
+    <div class="card"><h3>What it never checks</h3><ul class="checks">
+      <li><span class="x">✕</span><span><code>publishTime &lt;= block.timestamp</code> — future prices accepted</span></li>
+      <li><span class="x">✕</span><span>Maximum age — 1,066 s old accepted (on-chain max: 300 s)</span></li>
+      <li><span class="x">✕</span><span>One-time use — same price + signature accepted again</span></li>
+      <li><span class="x">✕</span><span>Binding to an order — no orderId / depositor / nonce in the digest</span></li>
+    </ul></div>
+  </div>
+  <p style="margin-top:14px">The on-chain oracle (<code>RelayPriceOracle</code>) already does this correctly: it rejects prices more than ~12 s in the future (60 s absolute cap) and older than 300 s. The signed path enforces neither rule.</p>
+</section>
+
+<section>
+  <h2>Evidence</h2>
+  <div class="card">
+    <p>Full-history scan of <code>PricesResolved</code> events, blocks <b>4,243,281 → 7,016,784</b> (deployment → tip), zero failed chunks. Prices are classified by code, not assumption: the on-chain oracle returns <code>(usdPriceDecimals=18, expiration = publishTime + maxAge ≤ 300 s)</code>, the signed fallback returns <code>(decimals 6 or 12, expiration = publishTime + 1800 s)</code>.</p>
+    <table><tr><th>Metric</th><th>Value</th></tr>
+    <tr><td><code>PricesResolved</code> events</td><td>118,455</td></tr>
+    <tr><td>Total prices</td><td>236,910</td></tr>
+    <tr><td>On-chain oracle prices</td><td>221,606 (93.54%)</td></tr>
+    <tr><td><b>Signed-fallback prices</b></td><td><b>15,304 (6.46%) in 7,652 tx</b></td></tr>
+    <tr><td>Fallback future-dated</td><td>15,262 (99.7%), worst −70 s; 4 exceed even the 60 s absolute cap</td></tr>
+    <tr><td>Fallback stale (&gt; 300 s)</td><td>12, worst 1,069 s (17.8 min)</td></tr>
+    <tr><td>Identical tuples reused in &gt; 1 tx</td><td>85 (max 5 tx, max span 1,023 s)</td></tr>
+    </table>
+    <p class="small"><b>Fund impact (estimated):</b> $2,330,368 passed through the fallback; historical adverse impact ≈ $999 upper bound, likely ~$0 (solver prices were honest — median deviation −0.003%). Single replay: ~$0–$0.41 on a median $40 deposit, up to ~$7,900 on a $60,000 deposit in the most volatile hour. Full detail in <a href="https://github.com/Lumskilat/relay-oracle4-poc/blob/main/EVIDENCE.md">EVIDENCE.md</a> and the README.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Run it locally</h2>
+  <div class="card">
+    <h3>Python — no Foundry, no installs</h3>
+    <pre><code>git clone https://github.com/Lumskilat/relay-oracle4-poc.git
+cd relay-oracle4-poc
+python3 replay_poc.py            # all 5 cases
+python3 replay_poc.py replay     # one case</code></pre>
+    <p class="small">Stdlib only. Expected: <code>ALL CASES PASSED</code>.</p>
+    <h3>Foundry — primary PoC, 6 tests</h3>
+    <pre><code>git clone https://github.com/Lumskilat/relay-oracle4-poc.git
+cd relay-oracle4-poc
+forge test -vvv</code></pre>
+    <p class="small">Expected: <code>6 passed; 0 failed</code>. On Windows, <code>forge test -vvv</code> works natively in PowerShell via the official Windows <code>foundryup</code>; WSL / Git Bash also work. <code>lib/forge-std</code> is bundled, so no <code>forge install</code> is needed.</p>
+    <h3>This web page, locally</h3>
+    <pre><code>cd relay-oracle4-poc/docs
+python3 -m http.server 8000
+# open http://localhost:8000</code></pre>
+  </div>
+</section>
+
+<section>
+  <h2>Suggested fix</h2>
+  <div class="card"><p>In <code>SignedPricingOracle._resolveSignedPrice()</code>: (1) reject <code>publishTime</code> more than a small tolerance in the future (same 12 s / 60 s caps as the on-chain oracle); (2) reject prices older than <code>maxAge</code> (e.g. 60 s, at most 300 s); (3) bind each signed price to a single use — include <code>orderId</code> / depositor / nonce in the signed digest, or track consumed digests; (4) prefer the on-chain <code>RelayPriceOracle</code> path whenever a route exists.</p></div>
+</section>
+
+<footer>
+  <p>Source: <a href="https://github.com/Lumskilat/relay-oracle4-poc">github.com/Lumskilat/relay-oracle4-poc</a> · Vulnerable code: <code>SignedPricingOracle.sol</code> (<code>_resolveSignedPrice</code>, ~lines 159–199), <code>relayprotocol/relay-settlement</code> @ <code>e7843b6</code> · Scope: Relay Settlement (Deposit Addresses / Oracle); Vaults are out of scope and not involved. No transaction was sent during this research; all evidence is read-only chain data plus local fork calls. No secrets in this repo — the signatures shown are public on-chain calldata, which is the point of the bug.</p>
+</footer>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>
